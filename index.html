@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>零穿戴 AI 手勢控制 LEGO EV3 大象機器人 | 科展互動展示系統</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Inter 與 Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            slate: {
+              950: '#060b16',
+              900: '#0b1221',
+              850: '#10192e',
+              800: '#16223b',
+            },
+            lego: {
+              orange: '#ff6b1a',
+              red: '#e63946',
+              yellow: '#ffb703',
+            },
+            cyber: {
+              cyan: '#00f5d4',
+              blue: '#38bdf8',
+              emerald: '#10b981',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #060b16;
+      color: #f1f5f9;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 30%, rgba(255, 107, 26, 0.07) 0%, transparent 45%),
+        linear-gradient(to right, rgba(30, 41, 59, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.25) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+
+    /* 封包流動動畫 */
+    @keyframes packetForward {
+      0% { left: 8%; opacity: 0; transform: scale(0.7); }
+      15% { opacity: 1; transform: scale(1); }
+      85% { opacity: 1; transform: scale(1); }
+      100% { left: 88%; opacity: 0; transform: scale(0.7); }
+    }
+
+    @keyframes packetReverse {
+      0% { left: 88%; opacity: 0; transform: scale(0.7); }
+      15% { opacity: 1; transform: scale(1); }
+      85% { opacity: 1; transform: scale(1); }
+      100% { left: 8%; opacity: 0; transform: scale(0.7); }
+    }
+
+    @keyframes packetBlocked {
+      0% { left: 10%; opacity: 0; }
+      20% { opacity: 1; }
+      48% { left: 48%; opacity: 1; transform: scale(1.2); }
+      60% { left: 45%; opacity: 0; transform: scale(0.4); }
+      100% { left: 45%; opacity: 0; }
+    }
+
+    .animate-packet-tx {
+      animation: packetForward 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-packet-connect {
+      animation: packetReverse 1.6s infinite ease-in-out;
+    }
+
+    .animate-packet-blocked {
+      animation: packetBlocked 1.6s infinite ease-out;
+    }
+
+    /* 大象行走連桿動畫 */
+    @keyframes legSwingFront {
+      0%, 100% { transform: rotate(-18deg); }
+      50% { transform: rotate(22deg); }
+    }
+    @keyframes legSwingBack {
+      0%, 100% { transform: rotate(22deg); }
+      50% { transform: rotate(-18deg); }
+    }
+    @keyframes bodyBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes groundScrollLeft {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: 80; }
+    }
+    @keyframes groundScrollRight {
+      0% { stroke-dashoffset: 80; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    .walking-forward .leg-pair-a {
+      animation: legSwingFront 0.65s infinite ease-in-out;
+    }
+    .walking-forward .leg-pair-b {
+      animation: legSwingBack 0.65s infinite ease-in-out;
+    }
+    .walking-forward .elephant-chassis {
+      animation: bodyBob 0.325s infinite ease-in-out;
+    }
+    .walking-forward .ground-track {
+      animation: groundScrollLeft 0.65s infinite linear;
+    }
+
+    .walking-backward .leg-pair-a {
+      animation: legSwingBack 0.75s infinite ease-in-out;
+    }
+    .walking-backward .leg-pair-b {
+      animation: legSwingFront 0.75s infinite ease-in-out;
+    }
+    .walking-backward .elephant-chassis {
+      animation: bodyBob 0.375s infinite ease-in-out;
+    }
+    .walking-backward .ground-track {
+      animation: groundScrollRight 0.75s infinite linear;
+    }
+
+    /* 聲波擴散動畫 */
+    @keyframes soundWave {
+      0% { transform: scale(0.7); opacity: 0.9; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+    .sound-ring-1 { animation: soundWave 1.2s infinite ease-out; }
+    .sound-ring-2 { animation: soundWave 1.2s infinite ease-out 0.4s; }
+    .sound-ring-3 { animation: soundWave 1.2s infinite ease-out 0.8s; }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1221; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- 頂部導覽列 -->
+  <nav class="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-lego-orange to-amber-500 flex items-center justify-center font-black text-slate-950 shadow-lg shadow-orange-500/20">
+          EV3
+        </div>
+        <div>
+          <span class="font-bold text-slate-100 tracking-wide text-sm sm:text-base">AI × EV3 零穿戴手勢控制系統</span>
+          <span class="hidden md:inline-block ml-2 text-xs font-mono px-2 py-0.5 rounded-full bg-slate-800 text-cyan-400 border border-cyan-500/30">SCIENCE FAIR DEMO</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm font-medium text-slate-300">
+        <a href="#simulator" class="hover:text-cyan-400 transition px-2 py-1 rounded-lg">互動模擬器</a>
+        <a href="#architecture" class="hover:text-cyan-400 transition px-2 py-1 rounded-lg">三層架構</a>
+        <a href="#network" class="hover:text-cyan-400 transition px-2 py-1 rounded-lg">反向連線</a>
+        <a href="#four-learning" class="hover:text-cyan-400 transition px-2 py-1 rounded-lg hidden sm:inline-block">四學歷程</a>
+        <button id="audioToggleBtn" onclick="toggleAudioMute()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-400 transition">
+          <span id="audioIcon">🔊</span>
+          <span class="hidden sm:inline" id="audioLabel">音效開啟</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 1. 頂部 Hero 視覺區 -->
+  <header class="relative pt-10 pb-12 sm:pt-14 sm:pb-16 border-b border-slate-800/70 overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs sm:text-sm font-semibold mb-5">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+            <span>科技輔助自主學習</span>
+          </div>
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white leading-tight mb-4">
+            零穿戴 AI 手勢控制<br class="hidden sm:inline" />
+            <span class="bg-gradient-to-r from-lego-orange via-amber-400 to-cyan-400 bg-clip-text text-transparent">
+              LEGO EV3 大象機器人
+            </span>
+          </h1>
+          <p class="text-base sm:text-lg text-slate-300 leading-relaxed mb-6">
+            結合 <strong class="text-white">OpenCV + MediaPipe 21 關節幾何特徵</strong>與<strong class="text-cyan-300">反向 TCP Socket 通訊</strong>之跨平台互動系統——無需遙控器或穿戴感測手套，實現低延遲、高穩定度之非接觸式機器人即時控制。
+          </p>
+
+          <!-- 系統狀態徽章 -->
+          <div class="flex flex-wrap gap-3">
+            <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs sm:text-sm font-medium">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+              Bluetooth PAN 反向連線已就緒
+            </div>
+            <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs sm:text-sm font-medium">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+              狀態驅動封包傳輸 (Event-Driven)
+            </div>
+            <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-orange-500/10 border border-orange-500/30 text-orange-300 text-xs sm:text-sm font-medium">
+              <span class="w-2.5 h-2.5 rounded-full bg-lego-orange"></span>
+              ev3dev + Pybricks MicroPython 驅動
+            </div>
+          </div>
+        </div>
+
+        <!-- 關鍵實驗指標卡 -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-3 sm:gap-4 shrink-0 lg:w-80">
+          <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl">
+            <div class="text-xs text-slate-400 mb-1">手部關鍵點定位</div>
+            <div class="text-2xl sm:text-3xl font-black font-mono text-cyan-400">21 <span class="text-sm font-sans font-normal text-slate-400">Pts</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">3D 關節座標幾何降維</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl">
+            <div class="text-xs text-slate-400 mb-1">藍牙底層往返延遲</div>
+            <div class="text-2xl sm:text-3xl font-black font-mono text-emerald-400">13~29 <span class="text-sm font-sans font-normal text-slate-400">ms</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">Bluetooth PAN (bnep0)</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl">
+            <div class="text-xs text-slate-400 mb-1">通訊負載壓縮</div>
+            <div class="text-2xl sm:text-3xl font-black font-mono text-amber-400">2 <span class="text-sm font-sans font-normal text-slate-400">Bytes</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">狀態改變才發送單字元</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl">
+            <div class="text-xs text-slate-400 mb-1">支援手勢指令</div>
+            <div class="text-2xl sm:text-3xl font-black font-mono text-lego-orange">0 ~ 5</div>
+            <div class="text-[11px] text-slate-500 mt-1">行走・抬鼻吼叫・揮手</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. 互動式虛擬手勢與大象模擬器（核心亮點） -->
+  <section id="simulator" class="py-12 sm:py-16 border-b border-slate-800/70">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-widest text-cyan-400">INTERACTIVE DIGITAL TWIN SIMULATOR</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">互動式虛擬手勢與 EV3 大象數位分身模擬器</h2>
+          <p class="text-sm sm:text-base text-slate-400 mt-1">
+            點擊左側手勢按鈕（或按鍵盤數字鍵 <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-xs font-mono text-cyan-300">0</kbd>~<kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-xs font-mono text-cyan-300">5</kbd>），即時觀察 MediaPipe 關節判定、TCP 封包傳輸與大象馬達響應。
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-400 bg-slate-900 px-3.5 py-2 rounded-xl border border-slate-800">
+          <span class="text-amber-400">💡 展示提示：</span>
+          <span>試著連續點擊同一個手勢，觀察「狀態驅動」如何避免重複發送封包！</span>
+        </div>
+      </div>
+
+      <!-- 三欄式核心模擬器網格 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        
+        <!-- 左側：手勢指令控制台（0 ~ 5）+ MediaPipe 21 關鍵點幾何判定 -->
+        <div class="lg:col-span-4 flex flex-col gap-5">
+          <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-2xl flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                  手勢指令控制台 (PC 視覺端)
+                </h3>
+                <span class="text-xs font-mono text-slate-400 bg-slate-800 px-2.5 py-1 rounded-lg">Port 6666</span>
+              </div>
+
+              <!-- 6 個大按鈕 -->
+              <div class="grid grid-cols-2 gap-3 mb-5">
+                <button onclick="selectGesture('0')" id="btn-gesture-0" class="gesture-btn group p-3.5 rounded-xl border text-left transition-all duration-200 bg-slate-850 border-slate-700 hover:border-rose-400/60">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-2xl">✊</span>
+                    <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-rose-400 font-bold">CMD: 0</span>
+                  </div>
+                  <div class="font-bold text-sm text-white">握拳停止</div>
+                  <div class="text-xs text-slate-400 mt-0.5">STOP (全馬達煞車)</div>
+                </button>
+
+                <button onclick="selectGesture('1')" id="btn-gesture-1" class="gesture-btn group p-3.5 rounded-xl border text-left transition-all duration-200 bg-slate-850 border-slate-700 hover:border-emerald-400/60">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-2xl">☝️</span>
+                    <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-emerald-400 font-bold">CMD: 1</span>
+                  </div>
+                  <div class="font-bold text-sm text-white">食指前進</div>
+                  <div class="text-xs text-slate-400 mt-0.5">FORWARD (+600°/s)</div>
+                </button>
+
+                <button onclick="selectGesture('2')" id="btn-gesture-2" class="gesture-btn group p-3.5 rounded-xl border text-left transition-all duration-200 bg-slate-850 border-slate-700 hover:border-sky-400/60">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-2xl">✌️</span>
+                    <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-sky-400 font-bold">CMD: 2</span>
+                  </div>
+                  <div class="font-bold text-sm text-white">剪刀手後退</div>
+                  <div class="text-xs text-slate-400 mt-0.5">BACKWARD (-600°/s)</div>
+                </button>
+
+                <button onclick="selectGesture('3')" id="btn-gesture-3" class="gesture-btn group p-3.5 rounded-xl border text-left transition-all duration-200 bg-slate-850 border-slate-700 hover:border-amber-400/60">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-2xl">🤟</span>
+                    <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-amber-400 font-bold">CMD: 3</span>
+                  </div>
+                  <div class="font-bold text-sm text-white">三指抬鼻吼叫</div>
+                  <div class="text-xs text-slate-400 mt-0.5">TRUNK UP 180° + 叫聲</div>
+                </button>
+
+                <button onclick="selectGesture('4')" id="btn-gesture-4" class="gesture-btn group p-3.5 rounded-xl border text-left transition-all duration-200 bg-slate-850 border-slate-700 hover:border-orange-400/60">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-2xl">🖖</span>
+                    <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-orange-400 font-bold">CMD: 4</span>
+                  </div>
+                  <div class="font-bold text-sm text-white">四指放下象鼻</div>
+                  <div class="text-xs text-slate-400 mt-0.5">TRUNK DOWN (歸零 0°)</div>
+                </button>
+
+                <button onclick="selectGesture('5')" id="btn-gesture-5" class="gesture-btn group p-3.5 rounded-xl border text-left transition-all duration-200 bg-slate-850 border-slate-700 hover:border-purple-400/60">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-2xl">🖐️</span>
+                    <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-purple-400 font-bold">CMD: 5</span>
+                  </div>
+                  <div class="font-bold text-sm text-white">五指揮鼻打招呼</div>
+                  <div class="text-xs text-slate-400 mt-0.5">WAVE 160°↔40° + 嗶聲</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- MediaPipe 21 關鍵點幾何判定說明 -->
+            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-cyan-400">MediaPipe 21 關鍵點幾何判定邏輯</span>
+                <span id="packetPayloadBadge" class="font-mono text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Payload: "0\n"</span>
+              </div>
+
+              <!-- 迷你手掌骨架 SVG 視覺化 -->
+              <div class="flex items-center gap-4">
+                <svg id="handSkeletonSvg" viewBox="0 0 120 130" class="w-24 h-24 shrink-0 bg-slate-900 rounded-xl border border-slate-800 p-1.5">
+                  <!-- 手掌基座 -->
+                  <circle cx="60" cy="112" r="4" fill="#38bdf8" />
+                  <!-- 掌骨連線 -->
+                  <line x1="60" y1="112" x2="28" y2="88" stroke="#475569" stroke-width="2" />
+                  <line x1="60" y1="112" x2="44" y2="68" stroke="#475569" stroke-width="2" />
+                  <line x1="60" y1="112" x2="60" y2="64" stroke="#475569" stroke-width="2" />
+                  <line x1="60" y1="112" x2="76" y2="68" stroke="#475569" stroke-width="2" />
+                  <line x1="60" y1="112" x2="92" y2="75" stroke="#475569" stroke-width="2" />
+
+                  <!-- 大拇指 (Landmark 2 -> 4) -->
+                  <g id="finger-thumb">
+                    <line id="thumb-bone" x1="28" y1="88" x2="24" y2="72" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="28" cy="88" r="3" fill="#94a3b8" />
+                    <circle id="thumb-tip" cx="24" cy="72" r="4" fill="#ef4444" />
+                  </g>
+                  <!-- 食指 (Landmark 6 -> 8) -->
+                  <g id="finger-index">
+                    <line id="index-bone" x1="44" y1="68" x2="44" y2="54" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="44" cy="68" r="3" fill="#94a3b8" />
+                    <circle id="index-tip" cx="44" cy="54" r="4" fill="#ef4444" />
+                  </g>
+                  <!-- 中指 (Landmark 10 -> 12) -->
+                  <g id="finger-middle">
+                    <line id="middle-bone" x1="60" y1="64" x2="60" y2="50" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="60" cy="64" r="3" fill="#94a3b8" />
+                    <circle id="middle-tip" cx="60" cy="50" r="4" fill="#ef4444" />
+                  </g>
+                  <!-- 無名指 (Landmark 14 -> 16) -->
+                  <g id="finger-ring">
+                    <line id="ring-bone" x1="76" y1="68" x2="76" y2="54" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="76" cy="68" r="3" fill="#94a3b8" />
+                    <circle id="ring-tip" cx="76" cy="54" r="4" fill="#ef4444" />
+                  </g>
+                  <!-- 小指 (Landmark 18 -> 20) -->
+                  <g id="finger-pinky">
+                    <line id="pinky-bone" x1="92" y1="75" x2="92" y2="62" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="92" cy="75" r="3" fill="#94a3b8" />
+                    <circle id="pinky-tip" cx="92" cy="62" r="4" fill="#ef4444" />
+                  </g>
+                </svg>
+
+                <div class="text-xs space-y-1.5 flex-1">
+                  <div id="geoConditionText" class="font-mono text-[11px] text-slate-300 bg-slate-900 p-2 rounded-lg border border-slate-800 leading-relaxed">
+                    index_up=False, middle_up=False<br />
+                    ring_up=False, pinky_up=False
+                  </div>
+                  <p id="geoExplainText" class="text-[11px] text-slate-400">
+                    所有指尖 Y 座標皆大於近端指節（彎曲），判定為安全待機指令 <code class="text-rose-400">"0"</code>。
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 中間：即時封包與通訊監控面板 -->
+        <div class="lg:col-span-4 flex flex-col gap-5">
+          <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-2xl flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  TCP Socket 封包與通訊監控
+                </h3>
+                <span class="text-xs font-mono text-emerald-400">CONNECTED</span>
+              </div>
+
+              <!-- PC Server <-> EV3 Client 封包流動動畫軌道 -->
+              <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 mb-4">
+                <div class="flex items-center justify-between text-xs font-mono mb-3">
+                  <div class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-300 text-center">
+                    <div class="font-bold">PC Server</div>
+                    <div class="text-[10px] text-slate-400">0.0.0.0:6666</div>
+                  </div>
+                  <div class="text-[11px] text-slate-400 text-center">
+                    <div>Bluetooth PAN</div>
+                    <div class="text-emerald-400 font-bold">Reverse Socket</div>
+                  </div>
+                  <div class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 border border-orange-500/40 text-orange-300 text-center">
+                    <div class="font-bold">EV3 Client</div>
+                    <div class="text-[10px] text-slate-400">192.168.0.x</div>
+                  </div>
+                </div>
+
+                <!-- 封包軌道 -->
+                <div class="relative h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center overflow-hidden px-3">
+                  <div class="w-full border-t-2 border-dashed border-slate-700"></div>
+                  <div id="livePacketContainer" class="absolute inset-0 pointer-events-none"></div>
+                  <span id="channelIdleLabel" class="absolute inset-0 flex items-center justify-center text-[11px] font-mono text-slate-500">
+                    通道閒置中 (僅狀態改變時觸發傳送)
+                  </span>
+                </div>
+              </div>
+
+              <!-- EV3 實體單色 LCD 螢幕模擬 -->
+              <div class="mb-4">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+                  <span>EV3 主機實體 LCD 螢幕模擬</span>
+                  <span class="font-mono text-[11px]">178×128 px Monochrome</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-800 border-2 border-slate-700 shadow-inner">
+                  <div class="bg-[#9bbc0f] text-[#0f380f] font-mono rounded-lg p-3 shadow-inner border border-[#8bac0f]">
+                    <div class="flex justify-between items-center text-[11px] border-b border-[#0f380f]/30 pb-1 mb-1.5 font-bold">
+                      <span>ev3dev-pybricks</span>
+                      <span>BT:PAN ●</span>
+                    </div>
+                    <div class="text-sm font-black tracking-wide">PC Connected!</div>
+                    <div id="ev3LcdCmd" class="text-xl font-black mt-1">CMD: 0</div>
+                    <div id="ev3LcdStatus" class="text-xs mt-1 opacity-90">MOTOR: ALL STOP</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 狀態驅動封包日誌 (Packet Log) -->
+            <div class="flex flex-col">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-bold text-slate-300">Event-Driven 封包傳輸日誌</span>
+                <button onclick="clearPacketLog()" class="text-slate-400 hover:text-white underline text-[11px]">清除紀錄</button>
+              </div>
+              <div id="packetLogBox" class="h-36 overflow-y-auto rounded-xl bg-slate-950 border border-slate-800 p-2.5 font-mono text-[11px] space-y-1.5">
+                <div class="text-emerald-400">[SYS] EV3 Client 已主動連入 PC Port 6666</div>
+                <div class="text-slate-400">[INIT] 初始狀態設定為 CMD: "0" (STOP)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：SVG 互動式 LEGO EV3 大象動態模擬器 -->
+        <div class="lg:col-span-4 flex flex-col">
+          <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-2xl flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-lego-orange"></span>
+                  LEGO EV3 大象實體機構模擬
+                </h3>
+                <span id="elephantModeBadge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+                  待機中 (IDLE)
+                </span>
+              </div>
+
+              <!-- 精緻機械樂高風格大象 SVG 畫布 -->
+              <div id="elephantStage" class="relative rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden p-2">
+                <svg id="elephantSvg" viewBox="0 0 360 270" class="w-full h-64 select-none">
+                  <defs>
+                    <linearGradient id="legoOrangeGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#ff8533" />
+                      <stop offset="100%" stop-color="#e65c00" />
+                    </linearGradient>
+                    <linearGradient id="ev3BrickGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#f8fafc" />
+                      <stop offset="100%" stop-color="#cbd5e1" />
+                    </linearGradient>
+                  </defs>
+
+                  <!-- 背景網格與距離標尺 -->
+                  <line x1="20" y1="232" x2="340" y2="232" stroke="#334155" stroke-width="3" />
+                  <line class="ground-track" x1="20" y1="238" x2="340" y2="238" stroke="#38bdf8" stroke-width="2" stroke-dasharray="12 12" opacity="0.55" />
+
+                  <!-- 聲波動畫群組 (手勢 3 觸發) -->
+                  <g id="soundWaveGroup" class="hidden" transform="translate(278, 72)">
+                    <circle class="sound-ring-1" cx="0" cy="0" r="16" fill="none" stroke="#fbbf24" stroke-width="2.5" />
+                    <circle class="sound-ring-2" cx="0" cy="0" r="16" fill="none" stroke="#38bdf8" stroke-width="2" />
+                    <circle class="sound-ring-3" cx="0" cy="0" r="16" fill="none" stroke="#fbbf24" stroke-width="1.5" />
+                    <text x="16" y="-14" fill="#fbbf24" font-size="11" font-weight="bold" font-family="monospace">ELEPHANT CALL!</text>
+                  </g>
+
+                  <!-- 嗶聲提示 (手勢 5 觸發) -->
+                  <g id="beepWaveGroup" class="hidden" transform="translate(260, 58)">
+                    <rect x="-6" y="-14" width="82" height="20" rx="6" fill="#a855f7" opacity="0.25" stroke="#c084fc" />
+                    <text x="2" y="0" fill="#e9d5ff" font-size="10" font-weight="bold" font-family="monospace">BEEP 800Hz!</text>
+                  </g>
+
+                  <!-- 大象整體機身群組 -->
+                  <g class="elephant-chassis">
+                    <!-- 後側雙腿 (Leg Pair B) -->
+                    <g class="leg-pair-b" style="transform-origin: 112px 158px;">
+                      <rect x="102" y="154" width="20" height="68" rx="6" fill="#475569" stroke="#334155" stroke-width="2" />
+                      <circle cx="112" cy="162" r="4" fill="#94a3b8" />
+                      <circle cx="112" cy="214" r="4" fill="#94a3b8" />
+                      <rect x="98" y="218" width="28" height="12" rx="4" fill="#1e293b" />
+                    </g>
+                    <g class="leg-pair-b" style="transform-origin: 196px 158px;">
+                      <rect x="186" y="154" width="20" height="68" rx="6" fill="#475569" stroke="#334155" stroke-width="2" />
+                      <circle cx="196" cy="162" r="4" fill="#94a3b8" />
+                      <circle cx="196" cy="214" r="4" fill="#94a3b8" />
+                      <rect x="182" y="218" width="28" height="12" rx="4" fill="#1e293b" />
+                    </g>
+
+                    <!-- 尾巴 -->
+                    <path d="M 85 118 Q 64 125 60 148" fill="none" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" />
+                    <circle cx="60" cy="150" r="4" fill="#ff6b1a" />
+
+                    <!-- 樂高積木底盤與 EV3 主機磚頭 -->
+                    <rect x="85" y="108" width="136" height="54" rx="10" fill="#1e293b" stroke="#475569" stroke-width="2.5" />
+                    <!-- EV3 白色主機 -->
+                    <rect x="96" y="72" width="96" height="44" rx="8" fill="url(#ev3BrickGrad)" stroke="#64748b" stroke-width="2" />
+                    <!-- EV3 螢幕與狀態燈 -->
+                    <rect x="106" y="80" width="44" height="26" rx="3" fill="#9bbc0f" stroke="#475569" stroke-width="1.5" />
+                    <rect id="ev3BrickLed" x="158" y="84" width="24" height="18" rx="4" fill="#10b981" />
+                    <text x="110" y="96" fill="#0f380f" font-size="8" font-family="monospace" font-weight="bold">EV3-OS</text>
+
+                    <!-- Port A 行走馬達標示 -->
+                    <g transform="translate(120, 122)">
+                      <rect x="0" y="0" width="66" height="26" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" />
+                      <circle id="motorALed" cx="11" cy="13" r="4.5" fill="#475569" />
+                      <text x="21" y="16" fill="#e2e8f0" font-size="9.5" font-family="monospace" font-weight="bold">Port A</text>
+                    </g>
+
+                    <!-- 前側雙腿 (Leg Pair A - 樂高橘色連桿) -->
+                    <g class="leg-pair-a" style="transform-origin: 104px 160px;">
+                      <rect x="93" y="155" width="22" height="68" rx="6" fill="url(#legoOrangeGrad)" stroke="#9a3412" stroke-width="2" />
+                      <circle cx="104" cy="164" r="4.5" fill="#1e293b" />
+                      <circle cx="104" cy="190" r="3.5" fill="#fef3c7" />
+                      <circle cx="104" cy="215" r="4.5" fill="#1e293b" />
+                      <rect x="89" y="219" width="30" height="12" rx="4" fill="#0f172a" stroke="#475569" stroke-width="1.5" />
+                    </g>
+                    <g class="leg-pair-a" style="transform-origin: 188px 160px;">
+                      <rect x="177" y="155" width="22" height="68" rx="6" fill="url(#legoOrangeGrad)" stroke="#9a3412" stroke-width="2" />
+                      <circle cx="188" cy="164" r="4.5" fill="#1e293b" />
+                      <circle cx="188" cy="190" r="3.5" fill="#fef3c7" />
+                      <circle cx="188" cy="215" r="4.5" fill="#1e293b" />
+                      <rect x="173" y="219" width="30" height="12" rx="4" fill="#0f172a" stroke="#475569" stroke-width="1.5" />
+                    </g>
+
+                    <!-- 大象頭部與 Port B 馬達 -->
+                    <g transform="translate(204, 82)">
+                      <rect x="0" y="0" width="54" height="58" rx="12" fill="url(#legoOrangeGrad)" stroke="#9a3412" stroke-width="2" />
+                      <!-- 機械耳朵 -->
+                      <rect x="-10" y="8" width="18" height="36" rx="8" fill="#cbd5e1" stroke="#475569" stroke-width="2" />
+                      <!-- 眼睛 -->
+                      <circle cx="36" cy="18" r="6" fill="#ffffff" />
+                      <circle cx="38" cy="18" r="3" fill="#0f172a" />
+                      <!-- 白色象牙 -->
+                      <path d="M 42 48 Q 62 56 72 44" fill="none" stroke="#f8fafc" stroke-width="5" stroke-linecap="round" />
+                      <!-- Port B 指示燈 -->
+                      <circle id="motorBLed" cx="16" cy="44" r="4.5" fill="#475569" />
+                      <text x="23" y="47" fill="#fff7ed" font-size="8" font-family="monospace" font-weight="bold">B</text>
+                    </g>
+
+                    <!-- 可旋轉抬升/揮動的機械象鼻 (樞紐中心 252, 120) -->
+                    <g id="elephantTrunk" style="transform-origin: 252px 120px; transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);">
+                      <!-- 第一節象鼻 -->
+                      <rect x="246" y="114" width="18" height="44" rx="7" fill="#e2e8f0" stroke="#475569" stroke-width="2" />
+                      <circle cx="255" cy="122" r="4" fill="#ff6b1a" />
+                      <!-- 第二節象鼻 -->
+                      <rect x="248" y="152" width="16" height="36" rx="6" fill="url(#legoOrangeGrad)" stroke="#9a3412" stroke-width="2" />
+                      <circle cx="256" cy="158" r="3.5" fill="#1e293b" />
+                      <!-- 象鼻末端夾爪 -->
+                      <path d="M 250 186 L 246 198 M 262 186 L 268 196" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" />
+                    </g>
+                  </g>
+                </svg>
+
+                <!-- 聲效測試快捷按鈕 -->
+                <div class="absolute bottom-3 right-3 flex gap-2">
+                  <button onclick="playElephantRoar()" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-[11px] text-amber-300 flex items-center gap-1 transition">
+                    <span>🐘</span> 試聽吼叫聲
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 即時馬達遙測數據面板 (Port A & Port B) -->
+            <div class="grid grid-cols-2 gap-3 mt-4">
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="text-slate-400 font-semibold">Port A (四肢馬達)</span>
+                  <span id="portAStateBadge" class="font-mono text-[11px] text-slate-500">STOP</span>
+                </div>
+                <div id="portASpeedText" class="text-lg font-black font-mono text-white">0 <span class="text-xs font-normal text-slate-400">deg/s</span></div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="text-slate-400 font-semibold">Port B (象鼻馬達)</span>
+                  <span id="portBStateBadge" class="font-mono text-[11px] text-slate-500">0° (COAST)</span>
+                </div>
+                <div id="portBAngleText" class="text-lg font-black font-mono text-white">0° <span class="text-xs font-normal text-slate-400">target</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 「軟體 × 韌體 × 硬體」三層通訊架構互動圖 -->
+  <section id="architecture" class="py-12 sm:py-16 border-b border-slate-800/70">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-8">
+        <span class="text-xs font-mono uppercase tracking-widest text-cyan-400">3-TIER SYSTEM ARCHITECTURE</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">「軟體 × 韌體 × 硬體」三層通訊與控制閉環</h2>
+        <p class="text-sm sm:text-base text-slate-400 mt-1">
+          點擊下方 5 個資料流步驟，檢視系統如何將高維度影像像素轉譯為精準的實體機械扭矩與閉環回饋。
+        </p>
+      </div>
+
+      <!-- 5 步驟互動按鈕列 -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3 mb-6">
+        <button onclick="selectArchStep(0)" id="arch-step-btn-0" class="arch-step-btn p-3 rounded-xl border text-left transition-all bg-cyan-500/15 border-cyan-400 text-white">
+          <div class="text-[11px] font-mono text-cyan-400 mb-0.5">STEP 01</div>
+          <div class="font-bold text-xs sm:text-sm">硬體感官採集</div>
+        </button>
+        <button onclick="selectArchStep(1)" id="arch-step-btn-1" class="arch-step-btn p-3 rounded-xl border text-left transition-all bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600">
+          <div class="text-[11px] font-mono text-slate-400 mb-0.5">STEP 02</div>
+          <div class="font-bold text-xs sm:text-sm">軟體視覺決策</div>
+        </button>
+        <button onclick="selectArchStep(2)" id="arch-step-btn-2" class="arch-step-btn p-3 rounded-xl border text-left transition-all bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600">
+          <div class="text-[11px] font-mono text-slate-400 mb-0.5">STEP 03</div>
+          <div class="font-bold text-xs sm:text-sm">軟韌跨平台通訊</div>
+        </button>
+        <button onclick="selectArchStep(3)" id="arch-step-btn-3" class="arch-step-btn p-3 rounded-xl border text-left transition-all bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600">
+          <div class="text-[11px] font-mono text-slate-400 mb-0.5">STEP 04</div>
+          <div class="font-bold text-xs sm:text-sm">韌體轉譯 PWM</div>
+        </button>
+        <button onclick="selectArchStep(4)" id="arch-step-btn-4" class="arch-step-btn col-span-2 sm:col-span-1 p-3 rounded-xl border text-left transition-all bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600">
+          <div class="text-[11px] font-mono text-slate-400 mb-0.5">STEP 05</div>
+          <div class="font-bold text-xs sm:text-sm">光學編碼器回饋</div>
+        </button>
+      </div>
+
+      <!-- 三層架構視覺卡片 + 詳細原理說明 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- 軟體層 -->
+          <div id="tier-card-sw" class="p-5 rounded-2xl border-2 transition-all duration-300 bg-slate-900/90 border-slate-800 flex flex-col justify-between">
+            <div>
+              <div class="inline-block px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-mono text-xs font-bold mb-3">SOFTWARE 軟體層</div>
+              <h3 class="text-lg font-bold text-white mb-2">高算力決策大腦</h3>
+              <p class="text-xs text-slate-400 leading-relaxed mb-4">
+                運行於筆電端，負責處理每秒 30 幀影像推理與幾何座標降維，將複雜畫面壓縮為單字元指令。
+              </p>
+            </div>
+            <div class="space-y-1.5 text-xs font-mono bg-slate-950 p-3 rounded-xl border border-slate-800 text-sky-300">
+              <div>• Python 3.11 + OpenCV</div>
+              <div>• MediaPipe Hands 0.10.14</div>
+              <div>• TCP Server (Port 6666)</div>
+            </div>
+          </div>
+
+          <!-- 韌體層 -->
+          <div id="tier-card-fw" class="p-5 rounded-2xl border-2 transition-all duration-300 bg-slate-900/90 border-slate-800 flex flex-col justify-between">
+            <div>
+              <div class="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-mono text-xs font-bold mb-3">FIRMWARE 韌體層</div>
+              <h3 class="text-lg font-bold text-white mb-2">底層即時翻譯官</h3>
+              <p class="text-xs text-slate-400 leading-relaxed mb-4">
+                駐守於 EV3 ARM9 處理器，監聽 Socket 封包並將文字指令轉譯為精準的 PWM 脈寬調變電氣訊號。
+              </p>
+            </div>
+            <div class="space-y-1.5 text-xs font-mono bg-slate-950 p-3 rounded-xl border border-slate-800 text-emerald-300">
+              <div>• ev3dev Linux Kernel</div>
+              <div>• Pybricks MicroPython</div>
+              <div>• Socket Client + PID 控速</div>
+            </div>
+          </div>
+
+          <!-- 硬體層 -->
+          <div id="tier-card-hw" class="p-5 rounded-2xl border-2 transition-all duration-300 bg-slate-900/90 border-slate-800 flex flex-col justify-between">
+            <div>
+              <div class="inline-block px-2.5 py-1 rounded-lg bg-orange-500/20 text-orange-300 font-mono text-xs font-bold mb-3">HARDWARE 硬體層</div>
+              <h3 class="text-lg font-bold text-white mb-2">物理感官與四肢</h3>
+              <p class="text-xs text-slate-400 leading-relaxed mb-4">
+                負責光學影像採集、藍牙無線電波傳輸，以及透過伺服馬達與連桿結構輸出實體物理扭矩。
+              </p>
+            </div>
+            <div class="space-y-1.5 text-xs font-mono bg-slate-950 p-3 rounded-xl border border-slate-800 text-orange-300">
+              <div>• Webcam & Bluetooth 晶片</div>
+              <div>• Port A/B 大型伺服馬達</div>
+              <div>• 內建光學編碼器 & 連桿</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側詳細原理剖析面板 -->
+        <div class="lg:col-span-5 p-6 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-cyan-500/30 shadow-xl flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span id="archDetailBadge" class="text-xs font-mono px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 font-bold">STEP 01 • 硬體感官採集</span>
+              <span id="archDetailFlow" class="text-xs font-mono text-slate-400">Hardware ➔ Software</span>
+            </div>
+            <h3 id="archDetailTitle" class="text-xl font-black text-white mb-3">光學影像擷取與 USB 像素陣列傳輸</h3>
+            <p id="archDetailDesc" class="text-sm text-slate-300 leading-relaxed mb-4">
+              筆電內建攝影機（硬體）的 CMOS 感光元件捕捉操作者手部光線，透過 USB 匯流排與作業系統驅動程式，將一幀幀原始 BGR 像素陣列即時交給 Python OpenCV（軟體），並進行水平鏡像翻轉以符合直覺操作。
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+            <div class="text-[11px] font-mono text-cyan-400 mb-1">KEY TECHNICAL HIGHLIGHT 關鍵工程設計：</div>
+            <p id="archDetailHighlight" class="text-xs text-slate-300 leading-relaxed">
+              採用「算力與控制分離」架構：不在算力僅 300MHz 的 EV3 晶片上硬跑影像模型，而是讓 PC 負責視覺推理、EV3 專注硬即時馬達控制，發揮軟硬體各自專長。
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 關鍵技術突破：傳統連線 vs. 反向連線 (Reverse Socket) 對比切換器 -->
+  <section id="network" class="py-12 sm:py-16 border-b border-slate-800/70">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-widest text-lego-orange">NETWORK ENGINEERING BREAKTHROUGH</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">關鍵技術突破：傳統連線 vs. 反向連線 (Reverse Socket)</h2>
+          <p class="text-sm sm:text-base text-slate-400 mt-1">
+            切換下方對比開關，重現我們在實驗中解決「ICMP Ping 29ms 通暢，但 TCP Socket 卻 Timed Out」的關鍵架構演進。
+          </p>
+        </div>
+
+        <!-- 互動切換開關 -->
+        <div class="inline-flex p-1.5 rounded-2xl bg-slate-900 border border-slate-800 self-start">
+          <button onclick="setNetworkMode('traditional')" id="net-btn-trad" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white">
+            ❌ 傳統架構 (PC ➔ EV3)
+          </button>
+          <button onclick="setNetworkMode('reverse')" id="net-btn-rev" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20">
+            ✅ 本研究反向架構 (EV3 ➔ PC)
+          </button>
+        </div>
+      </div>
+
+      <!-- 對比展示主視窗 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- 動態封包路徑圖示 -->
+        <div class="lg:col-span-7 p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-2xl">
+          <div class="flex items-center justify-between mb-6">
+            <span id="netDiagramTitle" class="font-bold text-white text-base sm:text-lg">反向連線架構：EV3 主動連向 PC 監聽伺服器</span>
+            <span id="netStatusBadge" class="text-xs font-mono px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
+              TCP CONNECTED (29ms)
+            </span>
+          </div>
+
+          <!-- 節點與防火牆視覺化 -->
+          <div class="relative py-8 px-4 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="flex items-center justify-between relative z-10">
+              <!-- PC 節點 -->
+              <div class="w-28 sm:w-36 p-3.5 rounded-xl bg-slate-900 border-2 border-sky-500/50 text-center">
+                <div class="text-2xl mb-1">💻</div>
+                <div class="font-bold text-xs sm:text-sm text-white">Windows 筆電</div>
+                <div id="pcRoleLabel" class="font-mono text-[11px] text-emerald-400 mt-1 font-bold">Server (監聽 6666)</div>
+              </div>
+
+              <!-- 中間防火牆關卡 -->
+              <div id="firewallGate" class="flex flex-col items-center">
+                <div id="firewallShield" class="w-12 h-12 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500/50 flex items-center justify-center text-xl">
+                  🛡️
+                </div>
+                <span id="firewallText" class="text-[11px] font-mono text-emerald-400 mt-1.5 text-center">允許連入本機 Port</span>
+              </div>
+
+              <!-- EV3 節點 -->
+              <div class="w-28 sm:w-36 p-3.5 rounded-xl bg-slate-900 border-2 border-orange-500/50 text-center">
+                <div class="text-2xl mb-1">🐘</div>
+                <div class="font-bold text-xs sm:text-sm text-white">LEGO EV3 主機</div>
+                <div id="ev3RoleLabel" class="font-mono text-[11px] text-cyan-400 mt-1 font-bold">Client (主動發起)</div>
+              </div>
+            </div>
+
+            <!-- 連線軌道與動態封包 -->
+            <div class="relative h-8 mt-4 flex items-center">
+              <div id="netTrackLine" class="w-full border-t-2 border-emerald-500/60"></div>
+              <div id="netMovingPacket" class="animate-packet-connect absolute px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-mono text-[10px] font-black shadow-lg">
+                SYN ➔ ACK
+              </div>
+            </div>
+          </div>
+
+          <!-- 實驗診斷終端機輸出模擬 -->
+          <div id="netDiagnosticConsole" class="mt-4 p-3.5 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs leading-relaxed text-emerald-300">
+            <div>$ Test-NetConnection -ComputerName 169.254.139.147 -Port 6666</div>
+            <div class="text-slate-400">PingSucceeded: True (RTT: 29 ms) | TcpTestSucceeded: False (PC➔EV3 遭阻擋)</div>
+            <div class="text-emerald-400 font-bold mt-1">✅ 切換為 Reverse Socket 後：EV3 主動連入 PC:6666 成功，指令延遲 &lt; 30ms！</div>
+          </div>
+        </div>
+
+        <!-- 右側文字深度解析 -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800">
+            <h3 class="font-bold text-white text-base mb-2 flex items-center gap-2">
+              <span class="text-cyan-400">01.</span> 為什麼 Ping 得通卻連線逾時？
+            </h3>
+            <p id="netExplain1" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              在 Bluetooth PAN（個人區域網路）環境下，底層 ICMP 協定（Ping）可正常往返（29 ms），但 Windows 預設將藍牙網路視為「公用網路」，嚴格攔截主動連出的非標準 TCP 封包，導致傳統 PC 連向 EV3 頻繁發生 <code class="text-rose-400">Timed Out</code>。
+            </p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800">
+            <h3 class="font-bold text-white text-base mb-2 flex items-center gap-2">
+              <span class="text-emerald-400">02.</span> 反向連線的兩大工程優勢
+            </h3>
+            <ul id="netExplain2" class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed">
+              <li>• <strong>穿透防火牆限制：</strong> 改由 EV3 當 Client 主動連向筆電，對 Windows 而言屬於本機程式正常開放端口，連線成功率達 100%。</li>
+              <li>• <strong>免除動態 IP 綁定麻煩：</strong> 筆電端只需綁定 <code class="text-cyan-300">0.0.0.0:6666</code> 監聽所有網卡，無需每次重連藍牙都去查詢 EV3 的動態 IP。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 「四學」探究歷程互動時間軸 -->
+  <section id="four-learning" class="py-12 sm:py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-8">
+        <span class="text-xs font-mono uppercase tracking-widest text-amber-400">PEDAGOGICAL & INQUIRY JOURNEY</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">「四學」探究歷程與未來展望</h2>
+        <p class="text-sm sm:text-base text-slate-400 mt-1">
+          以「學生自學、組內共學、組間互學、教師導學」四階段數位學習架構，完整呈現跨領域專題的問題解決與科學探究脈絡。
+        </p>
+      </div>
+
+      <!-- 四學標籤頁導覽 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        <button onclick="selectLearningStage(0)" id="learn-tab-0" class="learn-tab p-4 rounded-2xl border-2 text-left transition-all bg-cyan-500/15 border-cyan-400 shadow-lg">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-mono font-bold text-cyan-400">STAGE 01</span>
+            <span class="text-lg">📖</span>
+          </div>
+          <div class="text-base sm:text-lg font-black text-white">學生自學</div>
+          <div class="text-xs text-slate-400 mt-0.5">先備知識建構與問題萌發</div>
+        </button>
+
+        <button onclick="selectLearningStage(1)" id="learn-tab-1" class="learn-tab p-4 rounded-2xl border-2 text-left transition-all bg-slate-900 border-slate-800 hover:border-slate-700">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-mono font-bold text-emerald-400">STAGE 02</span>
+            <span class="text-lg">🤝</span>
+          </div>
+          <div class="text-base sm:text-lg font-black text-white">組內共學</div>
+          <div class="text-xs text-slate-400 mt-0.5">跨領域除錯與反向連線突破</div>
+        </button>
+
+        <button onclick="selectLearningStage(2)" id="learn-tab-2" class="learn-tab p-4 rounded-2xl border-2 text-left transition-all bg-slate-900 border-slate-800 hover:border-slate-700">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-mono font-bold text-amber-400">STAGE 03</span>
+            <span class="text-lg">🌐</span>
+          </div>
+          <div class="text-base sm:text-lg font-black text-white">組間互學</div>
+          <div class="text-xs text-slate-400 mt-0.5">同儕實測回饋與應用遷移</div>
+        </button>
+
+        <button onclick="selectLearningStage(3)" id="learn-tab-3" class="learn-tab p-4 rounded-2xl border-2 text-left transition-all bg-slate-900 border-slate-800 hover:border-slate-700">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-mono font-bold text-purple-400">STAGE 04</span>
+            <span class="text-lg">🧭</span>
+          </div>
+          <div class="text-base sm:text-lg font-black text-white">教師導學</div>
+          <div class="text-xs text-slate-400 mt-0.5">鷹架支持與系統化思維統整</div>
+        </button>
+      </div>
+
+      <!-- 四學階段詳細內容展開區 -->
+      <div class="p-6 sm:p-8 rounded-3xl bg-slate-900/95 border border-slate-800 shadow-2xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div class="lg:col-span-7">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 text-cyan-300 font-mono text-xs font-bold mb-3" id="learnStageTag">
+              STAGE 01 • 學生自學 (Self-Directed Learning)
+            </div>
+            <h3 id="learnStageTitle" class="text-2xl font-black text-white mb-4">
+              拆解軟硬體模組，建立 21 關節幾何特徵與 ev3dev 基礎
+            </h3>
+            <p id="learnStageSummary" class="text-sm sm:text-base text-slate-300 leading-relaxed mb-5">
+              在專題初期，我們依各自步調閱讀官方技術文件與開源範例，將龐大的機器人控制系統拆解為「視覺辨識端」與「硬體致動端」兩大獨立任務，建立初步理解並找出核心疑問。
+            </p>
+            <div id="learnStageBullets" class="space-y-3 text-sm text-slate-200">
+              <!-- 由 JS 動態渲染 -->
+            </div>
+          </div>
+
+          <!-- 右側：探究成果亮點 / 未來展望卡 -->
+          <div class="lg:col-span-5 p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4">
+            <div class="text-xs font-mono uppercase tracking-wider text-amber-400 font-bold">
+              KEY TAKEAWAYS & FUTURE ROADMAP
+            </div>
+            <div id="learnStageHighlightBox" class="p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <!-- 由 JS 動態渲染 -->
+            </div>
+
+            <!-- 未來三大升級方向（固定展示供評審參考） -->
+            <div class="pt-2 border-t border-slate-800">
+              <div class="text-xs font-bold text-white mb-2.5">🚀 專題未來三大升級方向：</div>
+              <div class="space-y-2 text-xs text-slate-400">
+                <div class="flex items-start gap-2">
+                  <span class="text-cyan-400 font-bold">1.</span>
+                  <span><strong class="text-slate-200">三點向量夾角演算法：</strong>利用「手腕—指節—指尖」餘弦定理計算夾角，賦予系統旋轉不變性，克服手掌傾斜誤判。</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <span class="text-emerald-400 font-bold">2.</span>
+                  <span><strong class="text-slate-200">毫秒級延遲量化實驗：</strong>加入端到端時間戳記（Timestamp），建立不同光照強度與距離下的辨識準確率折線圖。</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <span class="text-lego-orange font-bold">3.</span>
+                  <span><strong class="text-slate-200">無障礙輔具與無菌操作：</strong>將零穿戴控制架構遷移至肢體障礙者環境控制或無菌實驗室機械手臂。</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 頁尾 -->
+  <footer class="border-t border-slate-800/80 bg-slate-950 py-8 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4">
+      <p class="font-medium text-slate-400">零穿戴 AI 手勢控制 LEGO EV3 大象機器人 — 科學展覽會專題互動展示網頁</p>
+      <p class="mt-1">Powered by Python • OpenCV • MediaPipe Hands • TCP/IP Reverse Socket • ev3dev Pybricks</p>
+    </div>
+  </footer>
+
+  <!-- 互動控制與 Web Audio API 音效邏輯 -->
+  <script>
+    // ==========================================
+    // 1. Web Audio API 合成音效引擎 (免外部音檔)
+    // ==========================================
+    let audioCtx = null;
+    let isMuted = false;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function toggleAudioMute() {
+      isMuted = !isMuted;
+      const icon = document.getElementById('audioIcon');
+      const label = document.getElementById('audioLabel');
+      if (isMuted) {
+        icon.textContent = '🔇';
+        label.textContent = '音效靜音';
+      } else {
+        icon.textContent = '🔊';
+        label.textContent = '音效開啟';
+        initAudio();
+      }
+    }
+
+    // 合成手勢 5 的 800Hz 清脆嗶聲 (對應 ev3.speaker.beep(800, 150))
+    function playBeep(freq = 800, duration = 0.16) {
+      if (isMuted) return;
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // 播放本地端真實大象吼叫聲檔 (elephant call.wav)，若檔案未就緒或被阻擋則自動退回合成音效
+    function playElephantRoar() {
+      if (isMuted) return;
+      const audioEl = document.getElementById('officialElephantAudio');
+      if (audioEl && !window.officialAudioFailed) {
+        try {
+          audioEl.pause();
+          audioEl.currentTime = 0;
+          const playPromise = audioEl.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(() => {
+              playSynthElephantRoar();
+            });
+          }
+          return;
+        } catch (e) {
+          // 若播放失敗則執行備援合成音效
+        }
+      }
+      playSynthElephantRoar();
+    }
+
+    // 備援：合成低頻喇叭大象吼叫聲效
+    function playSynthElephantRoar() {
+      if (isMuted) return;
+      try {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+
+        osc1.type = 'sawtooth';
+        osc2.type = 'triangle';
+
+        osc1.frequency.setValueAtTime(140, now);
+        osc1.frequency.exponentialRampToValueAtTime(340, now + 0.25);
+        osc1.frequency.exponentialRampToValueAtTime(290, now + 0.65);
+        osc1.frequency.exponentialRampToValueAtTime(110, now + 1.05);
+
+        osc2.frequency.setValueAtTime(280, now);
+        osc2.frequency.exponentialRampToValueAtTime(680, now + 0.25);
+        osc2.frequency.exponentialRampToValueAtTime(220, now + 1.05);
+
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(450, now);
+        filter.Q.setValueAtTime(2.5, now);
+
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.15);
+        gain.gain.setValueAtTime(0.22, now + 0.6);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 1.12);
+        osc2.stop(now + 1.12);
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // 2. 互動式虛擬手勢與 EV3 大象模擬器邏輯
+    // ==========================================
+    let lastCommand = null;
+    let waveTimers = [];
+
+    const gestureConfigs = {
+      '0': {
+        name: 'STOP (0)',
+        lcdStatus: 'MOTOR: ALL STOP',
+        modeBadge: '待機煞車 (STOP)',
+        portAState: 'STOP',
+        portASpeed: '0',
+        portBState: 'COAST',
+        portBAngle: '0°',
+        fingers: { thumb: false, index: false, middle: false, ring: false, pinky: false },
+        geoCode: 'index_up=False, middle_up=False\nring_up=False, pinky_up=False',
+        geoExplain: '所有指尖 Y 座標皆大於近端指節（手指彎曲），判定為安全待機指令 "0"。',
+        activeBorder: 'border-rose-400 bg-rose-500/15 shadow-lg shadow-rose-500/10'
+      },
+      '1': {
+        name: 'FORWARD (1)',
+        lcdStatus: 'WALK: +600 deg/s',
+        modeBadge: '前進邁步 (FORWARD)',
+        portAState: 'RUN (+)',
+        portASpeed: '+600',
+        portBState: 'STOP',
+        portBAngle: '0°',
+        fingers: { thumb: false, index: true, middle: false, ring: false, pinky: false },
+        geoCode: 'index_up=True (y8 < y6)\nmiddle=False, ring=False, pinky=False',
+        geoExplain: '僅食指指尖(8)高於指節(6)，觸發 Port A 馬達以 +600 deg/s 正轉前進。',
+        activeBorder: 'border-emerald-400 bg-emerald-500/15 shadow-lg shadow-emerald-500/10'
+      },
+      '2': {
+        name: 'BACKWARD (2)',
+        lcdStatus: 'WALK: -600 deg/s',
+        modeBadge: '反向後退 (BACKWARD)',
+        portAState: 'RUN (-)',
+        portASpeed: '-600',
+        portBState: 'STOP',
+        portBAngle: '0°',
+        fingers: { thumb: false, index: true, middle: true, ring: false, pinky: false },
+        geoCode: 'index_up=True, middle_up=True\nring_up=False, pinky_up=False',
+        geoExplain: '食指(8)與中指(12)同時伸直，觸發 Port A 馬達以 -600 deg/s 反轉後退。',
+        activeBorder: 'border-sky-400 bg-sky-500/15 shadow-lg shadow-sky-500/10'
+      },
+      '3': {
+        name: 'TRUNK UP + CALL (3)',
+        lcdStatus: 'TRUNK: 180° + CALL',
+        modeBadge: '抬象鼻吼叫 (TRUNK UP)',
+        portAState: 'STOP',
+        portASpeed: '0',
+        portBState: 'HOLD 180°',
+        portBAngle: '180°',
+        fingers: { thumb: false, index: true, middle: true, ring: true, pinky: false },
+        geoCode: 'index=True, middle=True, ring=True\npinky_up=False',
+        geoExplain: '食指、中指、無名指伸直，Port B 抬升象鼻至 180° 並播放大象吼叫聲效。',
+        activeBorder: 'border-amber-400 bg-amber-500/15 shadow-lg shadow-amber-500/10'
+      },
+      '4': {
+        name: 'TRUNK DOWN (4)',
+        lcdStatus: 'TRUNK: 0° (COAST)',
+        modeBadge: '放下象鼻 (TRUNK DOWN)',
+        portAState: 'STOP',
+        portASpeed: '0',
+        portBState: 'COAST 0°',
+        portBAngle: '0°',
+        fingers: { thumb: false, index: true, middle: true, ring: true, pinky: true },
+        geoCode: 'index..pinky_up=True\nthumb_open=False (|x4-x2| <= 0.05)',
+        geoExplain: '四指伸直且大拇指內收，Port B 將象鼻平穩降回 0° 休息位置。',
+        activeBorder: 'border-orange-400 bg-orange-500/15 shadow-lg shadow-orange-500/10'
+      },
+      '5': {
+        name: 'GREET / WAVE (5)',
+        lcdStatus: 'WAVE: 160° <-> 40°',
+        modeBadge: '象鼻揮手打招呼 (WAVE)',
+        portAState: 'STOP',
+        portASpeed: '0',
+        portBState: 'WAVE x2',
+        portBAngle: '160°↔40°',
+        fingers: { thumb: true, index: true, middle: true, ring: true, pinky: true },
+        geoCode: 'index..pinky_up=True\nthumb_open=True (|x4-x2| > 0.05)',
+        geoExplain: '五指全開且大拇指展開，象鼻於 160° 與 40° 間揮動兩次打招呼並發出 800Hz 嗶聲。',
+        activeBorder: 'border-purple-400 bg-purple-500/15 shadow-lg shadow-purple-500/10'
+      }
+    };
+
+    function updateHandSkeleton(fingers) {
+      // 更新迷你骨架圖的手指伸直/彎曲位置與顏色
+      const setFinger = (boneId, tipId, x1, y1, x2Up, y2Up, x2Down, y2Down, isUp) => {
+        const bone = document.getElementById(boneId);
+        const tip = document.getElementById(tipId);
+        const x2 = isUp ? x2Up : x2Down;
+        const y2 = isUp ? y2Up : y2Down;
+        bone.setAttribute('x2', x2);
+        bone.setAttribute('y2', y2);
+        bone.setAttribute('stroke', isUp ? '#00f5d4' : '#64748b');
+        tip.setAttribute('cx', x2);
+        tip.setAttribute('cy', y2);
+        tip.setAttribute('fill', isUp ? '#10b981' : '#ef4444');
+      };
+
+      setFinger('thumb-bone', 'thumb-tip', 28, 88, 10, 62, 34, 78, fingers.thumb);
+      setFinger('index-bone', 'index-tip', 44, 68, 44, 20, 44, 56, fingers.index);
+      setFinger('middle-bone', 'middle-tip', 60, 64, 60, 14, 60, 52, fingers.middle);
+      setFinger('ring-bone', 'ring-tip', 76, 68, 76, 20, 76, 56, fingers.ring);
+      setFinger('pinky-bone', 'pinky-tip', 92, 75, 92, 30, 92, 64, fingers.pinky);
+    }
+
+    function triggerPacketAnimation(cmd) {
+      const container = document.getElementById('livePacketContainer');
+      const idleLabel = document.getElementById('channelIdleLabel');
+      idleLabel.classList.add('opacity-0');
+
+      const pkt = document.createElement('div');
+      pkt.className = 'animate-packet-tx absolute top-1.5 px-2.5 py-0.5 rounded-md bg-cyan-400 text-slate-950 font-mono text-xs font-black shadow-[0_0_12px_#22d3ee]';
+      pkt.textContent = `"${cmd}\\n"`;
+      container.appendChild(pkt);
+
+      setTimeout(() => {
+        pkt.remove();
+        if (container.children.length === 0) {
+          idleLabel.classList.remove('opacity-0');
+        }
+      }, 900);
+    }
+
+    function appendPacketLog(text, colorClass = 'text-cyan-300') {
+      const box = document.getElementById('packetLogBox');
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      const line = document.createElement('div');
+      line.className = colorClass;
+      line.textContent = `[${timeStr}] ${text}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearPacketLog() {
+      const box = document.getElementById('packetLogBox');
+      box.innerHTML = '<div class="text-slate-500">[LOG] 封包監控紀錄已清除</div>';
+    }
+
+    function clearWaveTimers() {
+      waveTimers.forEach(t => clearTimeout(t));
+      waveTimers = [];
+    }
+
+    function selectGesture(cmd) {
+      const cfg = gestureConfigs[cmd];
+      if (!cfg) return;
+
+      // 更新按鈕高亮樣式
+      document.querySelectorAll('.gesture-btn').forEach(btn => {
+        btn.className = 'gesture-btn group p-3.5 rounded-xl border text-left transition-all duration-200 bg-slate-850 border-slate-700 hover:border-slate-500';
+      });
+      const activeBtn = document.getElementById(`btn-gesture-${cmd}`);
+      activeBtn.className = `gesture-btn group p-3.5 rounded-xl border-2 text-left transition-all duration-200 ${cfg.activeBorder}`;
+
+      // 狀態驅動檢查：僅在手勢改變時發送封包
+      if (cmd !== lastCommand) {
+        triggerPacketAnimation(cmd);
+        appendPacketLog(`狀態改變 (${lastCommand ?? 'INIT'} ➔ ${cmd}) ➔ s.sendall(b"${cmd}\\n")`, 'text-cyan-300');
+        lastCommand = cmd;
+      } else {
+        appendPacketLog(`手勢維持 "${cmd}" 未變 ➔ 略過發送 (節省頻寬)`, 'text-slate-500');
+      }
+
+      // 更新 MediaPipe 幾何說明與手掌骨架圖
+      document.getElementById('packetPayloadBadge').textContent = `Payload: "${cmd}\\n"`;
+      document.getElementById('geoConditionText').innerText = cfg.geoCode;
+      document.getElementById('geoExplainText').textContent = cfg.geoExplain;
+      updateHandSkeleton(cfg.fingers);
+
+      // 更新 EV3 LCD 螢幕模擬與馬達數據
+      document.getElementById('ev3LcdCmd').textContent = `CMD: ${cmd}`;
+      document.getElementById('ev3LcdStatus').textContent = cfg.lcdStatus;
+      document.getElementById('elephantModeBadge').textContent = cfg.modeBadge;
+
+      document.getElementById('portAStateBadge').textContent = cfg.portAState;
+      document.getElementById('portASpeedText').innerHTML = `${cfg.portASpeed} <span class="text-xs font-normal text-slate-400">deg/s</span>`;
+      document.getElementById('portBStateBadge').textContent = cfg.portBState;
+      document.getElementById('portBAngleText').innerHTML = `${cfg.portBAngle} <span class="text-xs font-normal text-slate-400">target</span>`;
+
+      // 控制大象 SVG 動畫與馬達指示燈
+      const svg = document.getElementById('elephantSvg');
+      const trunk = document.getElementById('elephantTrunk');
+      const motorALed = document.getElementById('motorALed');
+      const motorBLed = document.getElementById('motorBLed');
+      const soundWave = document.getElementById('soundWaveGroup');
+      const beepWave = document.getElementById('beepWaveGroup');
+
+      clearWaveTimers();
+      svg.classList.remove('walking-forward', 'walking-backward');
+      soundWave.classList.add('hidden');
+      beepWave.classList.add('hidden');
+      motorALed.setAttribute('fill', '#475569');
+      motorBLed.setAttribute('fill', '#475569');
+
+      if (cmd === '1') {
+        svg.classList.add('walking-forward');
+        motorALed.setAttribute('fill', '#10b981');
+        trunk.style.transform = 'rotate(0deg)';
+      } else if (cmd === '2') {
+        svg.classList.add('walking-backward');
+        motorALed.setAttribute('fill', '#38bdf8');
+        trunk.style.transform = 'rotate(0deg)';
+      } else if (cmd === '3') {
+        motorBLed.setAttribute('fill', '#f59e0b');
+        trunk.style.transform = 'rotate(-85deg)'; // 向上抬起 180° 視覺角度
+        soundWave.classList.remove('hidden');
+        playElephantRoar();
+      } else if (cmd === '4') {
+        motorBLed.setAttribute('fill', '#fb923c');
+        trunk.style.transform = 'rotate(0deg)';
+      } else if (cmd === '5') {
+        motorBLed.setAttribute('fill', '#c084fc');
+        beepWave.classList.remove('hidden');
+        playBeep(800, 0.16);
+        // 模擬象鼻連續上下揮動 2 次打招呼後歸零
+        trunk.style.transform = 'rotate(-75deg)';
+        waveTimers.push(setTimeout(() => { trunk.style.transform = 'rotate(-20deg)'; }, 450));
+        waveTimers.push(setTimeout(() => { trunk.style.transform = 'rotate(-75deg)'; }, 900));
+        waveTimers.push(setTimeout(() => { trunk.style.transform = 'rotate(-20deg)'; }, 1350));
+        waveTimers.push(setTimeout(() => {
+          trunk.style.transform = 'rotate(0deg)';
+          beepWave.classList.add('hidden');
+          motorBLed.setAttribute('fill', '#475569');
+        }, 1850));
+      } else {
+        trunk.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    // 支援鍵盤數字鍵 0~5 快速控制（方便台上簡報演示）
+    window.addEventListener('keydown', (e) => {
+      if (['0', '1', '2', '3', '4', '5'].includes(e.key)) {
+        selectGesture(e.key);
+      }
+    });
+
+    // ==========================================
+    // 3. 「軟體 × 韌體 × 硬體」三層通訊架構互動
+    // ==========================================
+    const archStepsData = [
+      {
+        badge: 'STEP 01 • 硬體感官採集',
+        flow: 'Hardware ➔ Software',
+        title: '光學影像擷取與 USB 像素陣列傳輸',
+        desc: '筆電攝影機（硬體）的 CMOS 感光元件捕捉操作者手部光線，透過 USB 匯流排與作業系統驅動程式，將一幀幀原始 BGR 像素陣列即時交給 Python OpenCV（軟體），並進行水平鏡像翻轉以符合直覺操作。',
+        highlight: '採用「算力與控制分離」架構：不在算力僅 300MHz 的 EV3 晶片上硬跑影像模型，而是讓 PC 負責視覺推理、EV3 專注硬即時馬達控制，發揮軟硬體各自專長。',
+        activeTiers: ['hw', 'sw']
+      },
+      {
+        badge: 'STEP 02 • 軟體視覺決策',
+        flow: 'Software (MediaPipe)',
+        title: '21 個 3D 關鍵點定位與幾何座標降維',
+        desc: 'MediaPipe Hands 模型在毫秒級時間內定位手掌上的 21 個關節點。我們不採用龐大的深度學習分類器，而是直接比對「指尖關節（如節點 8）」與「近端指節（節點 6）」的 Y 軸相對高度差，快速判斷手指伸直或彎曲。',
+        highlight: '將原本數十萬像素的高維度影像資料，在電腦端即時降維壓縮為單一控制字元（"0" ~ "5"），大幅降低運算延遲與後續無線傳輸負擔。',
+        activeTiers: ['sw']
+      },
+      {
+        badge: 'STEP 03 • 軟韌跨平台通訊',
+        flow: 'Software ⇄ Firmware',
+        title: '反向 TCP Socket 與事件驅動封包傳輸',
+        desc: '透過藍牙個人區域網路（Bluetooth PAN），由 EV3 韌體主動連入 PC 開啟的 Port 6666 伺服器。軟體端加入狀態比對（current_command != last_command），僅在手勢變化的瞬間發送單字元封包，避免緩衝區壅塞。',
+        highlight: 'Socket 扮演「軟韌體低耦合邊界」：未來即使將筆電換成手機 App，或將 EV3 換成樹莓派，只要雙方遵守相同的單字元協定即可無縫替換。',
+        activeTiers: ['sw', 'fw']
+      },
+      {
+        badge: 'STEP 04 • 韌體轉譯 PWM',
+        flow: 'Firmware ➔ Hardware',
+        title: 'Pybricks 韌體轉譯與 PWM 脈寬調變輸出',
+        desc: 'EV3 上的 Pybricks MicroPython 韌體收到字元（例如 "1"）後，呼叫 legs_motor.run(600)。微控制器透過底層暫存器向 Port A 輸出特定佔空比的 PWM（脈寬調變）電氣訊號，驅動伺服馬達線圈產生磁場旋轉。',
+        highlight: '透過連桿與齒輪機構（硬體），馬達的旋轉運動被轉化為大象四肢穩定的前後邁步，或象鼻的精準角度抬升。',
+        activeTiers: ['fw', 'hw']
+      },
+      {
+        badge: 'STEP 05 • 光學編碼器回饋',
+        flow: 'Hardware ➔ Firmware (Closed-Loop)',
+        title: '馬達光學編碼器閉環回授控制 (PID)',
+        desc: '伺服馬達轉動時，內建的光學編碼器（硬體）會即時將實際轉速與旋轉角度回傳給 Pybricks 韌體；韌體內的 PID 控制器根據目標值誤差自動微調輸出功率，確保大象在不同地面摩擦力下都能維持穩定步速。',
+        highlight: '從視覺採集、網路通訊到馬達編碼器回授，構成完整的「感知—決策—執行—回饋」自動化控制閉環系統。',
+        activeTiers: ['hw', 'fw']
+      }
+    ];
+
+    function selectArchStep(idx) {
+      const data = archStepsData[idx];
+      if (!data) return;
+
+      document.querySelectorAll('.arch-step-btn').forEach((btn, i) => {
+        if (i === idx) {
+          btn.className = 'arch-step-btn p-3 rounded-xl border text-left transition-all bg-cyan-500/15 border-cyan-400 text-white shadow-lg';
+        } else {
+          btn.className = 'arch-step-btn p-3 rounded-xl border text-left transition-all bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600';
+        }
+      });
+
+      document.getElementById('archDetailBadge').textContent = data.badge;
+      document.getElementById('archDetailFlow').textContent = data.flow;
+      document.getElementById('archDetailTitle').textContent = data.title;
+      document.getElementById('archDetailDesc').textContent = data.desc;
+      document.getElementById('archDetailHighlight').textContent = data.highlight;
+
+      // 高亮對應三層卡片
+      const tiers = ['sw', 'fw', 'hw'];
+      const tierColors = {
+        sw: 'border-sky-400 bg-sky-500/10 shadow-lg shadow-sky-500/10',
+        fw: 'border-emerald-400 bg-emerald-500/10 shadow-lg shadow-emerald-500/10',
+        hw: 'border-orange-400 bg-orange-500/10 shadow-lg shadow-orange-500/10'
+      };
+
+      tiers.forEach(t => {
+        const card = document.getElementById(`tier-card-${t}`);
+        if (data.activeTiers.includes(t)) {
+          card.className = `p-5 rounded-2xl border-2 transition-all duration-300 flex flex-col justify-between ${tierColors[t]}`;
+        } else {
+          card.className = 'p-5 rounded-2xl border-2 transition-all duration-300 bg-slate-900/60 border-slate-800 opacity-60 flex flex-col justify-between';
+        }
+      });
+    }
+
+    // ==========================================
+    // 4. 傳統連線 vs. 反向連線 (Reverse Socket) 切換
+    // ==========================================
+    function setNetworkMode(mode) {
+      const btnTrad = document.getElementById('net-btn-trad');
+      const btnRev = document.getElementById('net-btn-rev');
+      const title = document.getElementById('netDiagramTitle');
+      const badge = document.getElementById('netStatusBadge');
+      const pcRole = document.getElementById('pcRoleLabel');
+      const ev3Role = document.getElementById('ev3RoleLabel');
+      const shield = document.getElementById('firewallShield');
+      const fwText = document.getElementById('firewallText');
+      const trackLine = document.getElementById('netTrackLine');
+      const packet = document.getElementById('netMovingPacket');
+      const consoleBox = document.getElementById('netDiagnosticConsole');
+
+      if (mode === 'traditional') {
+        btnTrad.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-rose-500 text-white shadow-lg shadow-rose-500/20';
+        btnRev.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white';
+
+        title.textContent = '傳統連線架構：PC 主動連向 EV3 伺服器（遭遇阻擋）';
+        badge.className = 'text-xs font-mono px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold';
+        badge.textContent = 'TCP TIMED OUT ❌';
+
+        pcRole.className = 'font-mono text-[11px] text-amber-400 mt-1 font-bold';
+        pcRole.textContent = 'Client (主動連線)';
+        ev3Role.className = 'font-mono text-[11px] text-slate-400 mt-1 font-bold';
+        ev3Role.textContent = 'Server (監聽 6666)';
+
+        shield.className = 'w-12 h-12 rounded-2xl bg-rose-500/20 border-2 border-rose-500 flex items-center justify-center text-xl animate-pulse';
+        shield.textContent = '🧱';
+        fwText.className = 'text-[11px] font-mono text-rose-400 mt-1.5 text-center font-bold';
+        fwText.textContent = 'Windows 防火牆攔截';
+
+        trackLine.className = 'w-full border-t-2 border-dashed border-rose-500/60';
+        packet.className = 'animate-packet-blocked absolute px-2.5 py-0.5 rounded-full bg-rose-500 text-white font-mono text-[10px] font-black';
+        packet.textContent = 'SYN ➔ BLOCKED!';
+
+        consoleBox.innerHTML = `
+          <div class="text-slate-300">$ Test-NetConnection -ComputerName 169.254.139.147 -Port 6666</div>
+          <div class="text-amber-300">PingSucceeded: True (RTT: 29 ms)</div>
+          <div class="text-rose-400 font-bold mt-1">⚠️ 警告: TCP connect to (169.254.139.147 : 6666) failed — 連線逾時 (Timed Out)</div>
+        `;
+      } else {
+        btnRev.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20';
+        btnTrad.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white';
+
+        title.textContent = '反向連線架構：EV3 主動連向 PC 監聽伺服器';
+        badge.className = 'text-xs font-mono px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold';
+        badge.textContent = 'TCP CONNECTED (29ms)';
+
+        pcRole.className = 'font-mono text-[11px] text-emerald-400 mt-1 font-bold';
+        pcRole.textContent = 'Server (監聽 6666)';
+        ev3Role.className = 'font-mono text-[11px] text-cyan-400 mt-1 font-bold';
+        ev3Role.textContent = 'Client (主動發起)';
+
+        shield.className = 'w-12 h-12 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500/50 flex items-center justify-center text-xl';
+        shield.textContent = '🛡️';
+        fwText.className = 'text-[11px] font-mono text-emerald-400 mt-1.5 text-center';
+        fwText.textContent = '允許連入本機 Port';
+
+        trackLine.className = 'w-full border-t-2 border-emerald-500/60';
+        packet.className = 'animate-packet-connect absolute px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-mono text-[10px] font-black shadow-lg';
+        packet.textContent = 'SYN ➔ ACK';
+
+        consoleBox.innerHTML = `
+          <div class="text-slate-300">$ Test-NetConnection -ComputerName 169.254.139.147 -Port 6666</div>
+          <div class="text-slate-400">PingSucceeded: True (RTT: 29 ms) | TcpTestSucceeded: False (PC➔EV3 遭阻擋)</div>
+          <div class="text-emerald-400 font-bold mt-1">✅ 切換為 Reverse Socket 後：EV3 主動連入 PC:6666 成功，指令延遲 &lt; 30ms！</div>
+        `;
+      }
+    }
+
+    // ==========================================
+    // 5. 「四學」探究歷程互動時間軸
+    // ==========================================
+    const fourLearningData = [
+      {
+        tag: 'STAGE 01 • 學生自學 (Self-Directed Learning)',
+        title: '拆解軟硬體模組，建立 21 關節幾何特徵與 ev3dev 基礎',
+        summary: '在專題初期，我們依各自步調閱讀官方技術文件與開源範例，將龐大的機器人控制系統拆解為「視覺辨識端」與「硬體致動端」兩大獨立任務，建立初步理解並找出核心疑問。',
+        bullets: [
+          '• <strong>電腦視覺自學：</strong>研讀 OpenCV 與 MediaPipe Hands 文件，掌握手掌 21 個 3D 關節座標定義，並自行推導「指尖與近端指節 Y 軸座標差」的輕量化判斷公式。',
+          '• <strong>嵌入式系統部署：</strong>自學在 LEGO EV3 主機燒錄 ev3dev Linux 作業系統，並使用 Pybricks MicroPython 測試大型伺服馬達的轉速與角度控制。',
+          '• <strong>找出核心疑問：</strong>發現大型深度學習分類模型在筆電上延遲過高，且初步面臨「如何跨作業系統將電腦辨識結果即時傳給 EV3」的架構問題。'
+        ],
+        highlight: '💡 自學階段關鍵產出：確立了「輕量化幾何特徵計算」的設計方向，並將手勢動作定義為 0～5 六組精簡指令。',
+        accent: 'border-cyan-400 bg-cyan-500/15'
+      },
+      {
+        tag: 'STAGE 02 • 組內共學 (Intra-Group Co-Learning)',
+        title: '跨領域系統整合除錯，突破環境衝突與 TCP 連線逾時',
+        summary: '進入軟硬體整合階段後，組員透過分工討論、交叉比對錯誤日誌與假設驗證，共同克服了開發過程中最棘手的環境與通訊瓶頸。',
+        bullets: [
+          '• <strong>套件相容性排查：</strong>遇到新版 MediaPipe 移除舊有 solutions 介面的報錯，組員分工查閱版本更新日誌並測試，最終鎖定 Python 3.11 搭配 mediapipe 0.10.14 建立穩定基準。',
+          '• <strong>從連線逾時到「反向連線」：</strong>實測發現藍牙 PAN 雖可 Ping 通（29ms），但 PC 連向 EV3 卻發生 TCP Timed Out。組員利用網路診斷工具分段測試，大膽反轉 Client/Server 角色，成功打通雙向連線。',
+          '• <strong>機構卡死改良：</strong>實測發現 EV3 頭部擺動馬達行程短易頂到積木卡死（Stall），組內討論後移除頭部強制轉動，改以象鼻上下揮動兩次實現更生動的打招呼動作。'
+        ],
+        highlight: '💡 組內共學關鍵產出：完成「反向 Socket 通訊」與「狀態改變才發送封包」機制，徹底解決藍牙緩衝區壅塞與防火牆攔截問題。',
+        accent: 'border-emerald-400 bg-emerald-500/15'
+      },
+      {
+        tag: 'STAGE 03 • 組間互學 (Inter-Group Peer Learning)',
+        title: '同儕試玩回饋、邊界條件驗證與跨域應用遷移',
+        summary: '在系統雛形完成後，我們邀請其他同學與不同專題組別進行實際操作測試與互評，從非開發者的真實回饋中發掘操作盲點並拓展應用視野。',
+        bullets: [
+          '• <strong>手勢邊界條件校準：</strong>同儕測試時發現比出「4（四指併攏）」若大拇指未完全貼緊，容易誤判為「5」。根據同儕操作數據，我們微調了大拇指水平展開門檻值，顯著提升辨識穩定度。',
+          '• <strong>操作直覺性優化：</strong>加入畫面鏡像翻轉與即時骨架疊加顯示，讓初次接觸的操作者無需說明書也能在 3 秒內上手指揮大象。',
+          '• <strong>跨組應用延伸：</strong>與關注「生醫輔具」的組別交流後，體認到這套零穿戴、低成本的視覺控制架構，極具潛力遷移至肢體障礙者環境控制或無菌實驗室操作。'
+        ],
+        highlight: '💡 組間互學關鍵產出：發現「手掌傾斜時單純比對 Y 軸會產生誤差」的邊界條件，進而規劃出下一階段的向量夾角升級方案。',
+        accent: 'border-amber-400 bg-amber-500/15'
+      },
+      {
+        tag: 'STAGE 04 • 教師導學 (Teacher-Guided Scaffolding)',
+        title: '鷹架支持引導思考，從實作層次躍升至系統工程思維',
+        summary: '在探究過程中，指導老師適時提供關鍵概念鷹架而非直接給出答案，引導我們將零散的除錯經驗統整為具備科學嚴謹度的工程方法論。',
+        bullets: [
+          '• <strong>網路分層鷹架：</strong>當我們卡在 Ping 得通卻連不上 Socket 而陷入困惑時，老師引導我們回顧 OSI 網路分層概念，促使我們發現 ICMP 與 TCP 封包在防火牆處理上的差異。',
+          '• <strong>實驗變因控制指導：</strong>老師指導我們在科展探究中區分控制變因（室內光線、距離鏡頭 40～80cm）與應變變因（系統響應延遲），強化實驗數據說服力。',
+          '• <strong>三層架構統整：</strong>協助我們梳理「軟體決策、韌體轉譯、硬體執行」的邊界與閉環控制原理，讓專題發表兼具技術深度與教育推廣價值。'
+        ],
+        highlight: '💡 教師導學關鍵產出：建立「拆解系統 ➔ 分段測試 ➔ 大膽假設並驗證」的工程除錯思維，完成兼具科學探究與實務穩定度的科展作品。',
+        accent: 'border-purple-400 bg-purple-500/15'
+      }
+    ];
+
+    function selectLearningStage(idx) {
+      const data = fourLearningData[idx];
+      if (!data) return;
+
+      document.querySelectorAll('.learn-tab').forEach((tab, i) => {
+        if (i === idx) {
+          tab.className = `learn-tab p-4 rounded-2xl border-2 text-left transition-all shadow-lg ${data.accent}`;
+        } else {
+          tab.className = 'learn-tab p-4 rounded-2xl border-2 text-left transition-all bg-slate-900 border-slate-800 hover:border-slate-700';
+        }
+      });
+
+      document.getElementById('learnStageTag').textContent = data.tag;
+      document.getElementById('learnStageTitle').textContent = data.title;
+      document.getElementById('learnStageSummary').textContent = data.summary;
+      document.getElementById('learnStageHighlightBox').textContent = data.highlight;
+
+      const bulletsContainer = document.getElementById('learnStageBullets');
+      bulletsContainer.innerHTML = data.bullets.map(b => `<div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 leading-relaxed">${b}</div>`).join('');
+    }
+
+    // 頁面載入後初始化預設狀態
+    window.addEventListener('DOMContentLoaded', () => {
+      // 初始化手勢 0 狀態（不重複觸發音效）
+      lastCommand = '0';
+      const cfg = gestureConfigs['0'];
+      document.getElementById('btn-gesture-0').className = `gesture-btn group p-3.5 rounded-xl border-2 text-left transition-all duration-200 ${cfg.activeBorder}`;
+      updateHandSkeleton(cfg.fingers);
+
+      // 初始化三層架構 Step 0
+      selectArchStep(0);
+
+      // 初始化四學 Stage 0
+      selectLearningStage(0);
+    });
+  </script>
+<!-- 本地端離線版：直接讀取同資料夾內的 ELEPHANT_CALL.wav -->
+<audio id="officialElephantAudio" src="elephant call.wav" preload="auto" onerror="window.officialAudioFailed = true;"></audio>
+</body>
+</html>
